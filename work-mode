@@ -1,0 +1,33 @@
+#!/bin/bash
+set -eu
+
+root="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+state_dir="${WORK_MODE_STATE_DIR:-$root/.local}"
+config="${WORK_MODE_CONFIG:-$root/config.json}"
+
+case "$#:${1:-}" in
+  1:--help)
+    printf '%s\n' 'Uso: work-mode [--dry-run] [--set work|leisure] | work-mode status [--details]'
+    exit 0 ;;
+esac
+
+command=(/usr/bin/osascript -l JavaScript -e "$(/bin/cat "$root/src/core.js" "$root/src/macos.js")" -- "$config" "$state_dir/state.json" "$@")
+
+read_only=false
+for arg in "$@"; do
+  case "$arg" in status|--dry-run) read_only=true ;; esac
+done
+
+if $read_only; then
+  exec "${command[@]}"
+fi
+
+umask 077
+/bin/mkdir -p -- "$state_dir"
+set +e
+/usr/bin/lockf -k -t 0 "$state_dir/transition.lock" "${command[@]}"
+result=$?
+if [[ "$result" == 73 || "$result" == 75 ]]; then
+  printf '%s\n' 'Outra transição está em andamento ou o bloqueio local está indisponível.' >&2
+fi
+exit "$result"

@@ -1,0 +1,38 @@
+{
+  "apps": [
+    {"name": "Figma", "bundleId": "com.figma.Desktop", "category": "professional", "openOnWork": true, "quitOnLeisure": false},
+    {"name": "Design Katas (web app)", "bundleId": "com.apple.Safari.WebApp.9F16E127-D6B5-41FF-9E38-55A7B9B12F63", "category": "professional", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "WPP Business (web app)", "bundleId": "com.apple.Safari.WebApp.E288A330-3C0C-4294-8619-A9BF5A4257CE", "category": "professional", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Spotify", "bundleId": "com.spotify.client", "category": "personal", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Steam", "bundleId": "com.valvesoftware.steam", "category": "personal", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Stremio", "bundleId": "com.westbridge.stremio4-mac", "category": "personal", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "ChatGPT / Codex", "bundleId": "com.openai.codex", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Qoder", "bundleId": "com.qoder.app", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "QoderWake", "bundleId": "com.qoder.QoderWake.MenuBar", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Antigravity", "bundleId": "com.google.antigravity", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "VS Code", "bundleId": "com.microsoft.VSCode", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "iTerm2", "bundleId": "com.googlecode.iterm2", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Terminal", "bundleId": "com.apple.Terminal", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Warp", "bundleId": "dev.warp.Warp-Stable", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Core Shell", "bundleId": "io.coressh.shell", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Obsidian", "bundleId": "md.obsidian", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "WhatsApp", "bundleId": "net.whatsapp.WhatsApp", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Safari", "bundleId": "com.apple.Safari", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Chrome", "bundleId": "com.google.Chrome", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Firefox", "bundleId": "org.mozilla.firefox", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Zen", "bundleId": "app.zen-browser.zen", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Tor Browser", "bundleId": "org.torproject.torbrowser", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Docker", "bundleId": "com.docker.docker", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Free Download Manager", "bundleId": "org.freedownloadmanager.fdm6", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "qBittorrent", "bundleId": "org.qbittorrent.qBittorrent", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Gemini", "bundleId": "com.google.GeminiMacOS", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "DeepSeek Harness", "bundleId": "com.deepseek.dsh", "category": "mixed", "openOnWork": false, "quitOnLeisure": false},
+    {"name": "Qwen", "bundleId": "com.qwen.chat", "category": "mixed", "openOnWork": false, "quitOnLeisure": false}
+  ],
+  "urls": [],
+  "directories": [],
+  "focus": {
+    "workShortcut": "Work Mode - Trabalho",
+    "leisureShortcut": "Work Mode - Lazer"
+  }
+}

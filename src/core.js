@@ -1,0 +1,109 @@
+const modes = {work: "Modo Trabalho", leisure: "Modo Lazer"};
+const categories = new Set(["professional", "personal", "mixed"]);
+
+// These tools can host active jobs or personal sessions even without visible windows.
+const protectedBundles = /^(com\.apple\.(terminal|safari$|finder)|com\.googlecode\.iterm2|com\.openai\.|com\.qoder\.|com\.google\.(chrome|antigravity|android\.studio)|com\.microsoft\.vscode|com\.apple\.dt\.xcode|dev\.warp\.|org\.mozilla\.|org\.torproject\.|app\.zen-browser\.|com\.microsoft\.edgemac|com\.brave\.browser|com\.opera\.|com\.vivaldi\.|company\.thebrowser\.|com\.docker\.|com\.canonical\.multipass|org\.virtualbox\.|org\.qbittorrent\.|org\.freedownloadmanager\.|com\.raycast\.|com\.apple\.shortcuts|net\.whatsapp\.|com\.deepseek\.|com\.qwen\.|com\.google\.geminimacos|io\.coressh\.)/i;
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function parseArgs(args) {
+  if (args[0] === "status") {
+    assert(args.length === 1 || (args.length === 2 && args[1] === "--details"), "Uso: work-mode status [--details]");
+    return {status: true, details: args.length === 2};
+  }
+  let dry = false;
+  let target;
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (arg === "--dry-run" && !dry) {
+      dry = true;
+    } else if (arg === "--set" && !target) {
+      target = args[++index];
+      assert(target === "work" || target === "leisure", "Use --set work ou --set leisure.");
+    } else {
+      throw new Error(`Argumento inválido: ${arg}. Consulte --help.`);
+    }
+  }
+  return {dry, target};
+}
+
+function validateConfig(config) {
+  assert(config && Array.isArray(config.apps), "A configuração precisa de uma lista apps.");
+  const seen = new Set();
+  for (const app of config.apps) {
+    assert(app && typeof app.name === "string" && app.name.trim() &&
+      typeof app.bundleId === "string" && /^[a-z0-9][a-z0-9.-]*\.[a-z0-9.-]+$/i.test(app.bundleId) &&
+      categories.has(app.category) && typeof app.openOnWork === "boolean" &&
+      typeof app.quitOnLeisure === "boolean", "Entrada inválida em apps.");
+    const id = app.bundleId.toLowerCase();
+    assert(!seen.has(id), `Bundle ID duplicado: ${app.bundleId}.`);
+    seen.add(id);
+    if (app.quitOnLeisure) {
+      assert(app.category === "professional" && !protectedBundles.test(id),
+        `Encerramento bloqueado para ${app.name} (${app.bundleId}).`);
+    }
+    assert(app.category !== "personal" || !app.openOnWork, `Abertura bloqueada para app pessoal: ${app.name}.`);
+  }
+  assert(Array.isArray(config.urls) && config.urls.every(url =>
+    typeof url === "string" && /^https?:\/\/[^\s/]+[^\s]*$/i.test(url)), "Use URLs HTTP(S) em urls.");
+  assert(Array.isArray(config.directories) && config.directories.every(path =>
+    typeof path === "string" && /^(\/|~\/)/.test(path)), "Use caminhos absolutos ou ~/ em directories.");
+  assert(config.focus && [config.focus.workShortcut, config.focus.leisureShortcut].every(name =>
+    name === null || (typeof name === "string" && name.trim())), "Use nomes de atalhos ou null em focus.");
+  return config;
+}
+
+function planTransition(config, target) {
+  const actions = target === "work"
+    ? [
+      ...config.apps.filter(app => app.openOnWork).map(app => ({kind: "openApp", label: app.name, value: app.bundleId})),
+      ...config.urls.map(url => ({kind: "openURL", label: url, value: url})),
+      ...config.directories.map(path => ({kind: "openDirectory", label: path, value: path}))
+    ]
+    : config.apps.filter(app => app.quitOnLeisure).map(app => ({kind: "quitApp", label: app.name, value: app.bundleId}));
+  const shortcut = target === "work" ? config.focus.workShortcut : config.focus.leisureShortcut;
+  if (shortcut) actions.push({kind: "focus", label: shortcut, value: shortcut});
+  return actions;
+}
+
+function transition(io, args) {
+  const options = parseArgs(args);
+  const state = io.readState();
+  const current = state ? state.mode : "leisure";
+  const lastIssues = state ? state.issues : [];
+  const status = modes[current] + (!state ? " (inicial)" : "") +
+    (lastIssues.length ? ` · ${lastIssues.length} pendência(s)` : "");
+  if (options.status) return options.details ? [status, ...lastIssues].join("\n") : status;
+
+  const target = options.target || (current === "work" ? "leisure" : "work");
+  const config = validateConfig(io.readConfig());
+  const actions = planTransition(config, target);
+  if (options.dry) {
+    const verbs = {openApp: "Abrir app", quitApp: "Solicitar encerramento normal", openURL: "Abrir URL",
+      openDirectory: "Abrir pasta", focus: "Executar atalho de Foco"};
+    const lines = actions.map(action => `- ${verbs[action.kind]}: ${action.label}`);
+    if (target === "leisure" && !actions.some(action => action.kind === "quitApp")) {
+      lines.push("- Encerramentos desativados na configuração.");
+    }
+    if (!actions.some(action => action.kind === "focus")) lines.push("- Foco sem atalho configurado.");
+    return [`Simulação · ${modes[current]} → ${modes[target]}`, ...lines].join("\n");
+  }
+
+  // Preflight the state path before invoking any application or shortcut.
+  io.writeState({mode: target, issues: ["Transição interrompida. Consulte o estado dos apps e repita o modo desejado com --set."]});
+  const issues = [];
+  for (const action of actions) {
+    try {
+      io.perform(action);
+    } catch (error) {
+      issues.push(`${action.label}: ${error.message}`);
+    }
+  }
+  io.writeState({mode: target, issues});
+  const message = target === "work" ? "Modo Trabalho ativado." : "Modo Lazer ativado. Expediente encerrado.";
+  if (!issues.length) return message;
+  const extra = issues.length > 1 ? ` (+${issues.length - 1}; consulte work-mode status --details)` : "";
+  return `${modes[target]} com pendências · ${issues[0]}${extra}`;
+}
