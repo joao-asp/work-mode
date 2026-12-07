@@ -96,7 +96,8 @@ function perform(action) {
       quitApp(action.value);
       break;
     case "focus":
-      runTool("/usr/bin/shortcuts", ["run", action.value], "falha ao executar o atalho de Foco.");
+    case "customization":
+      runTool("/usr/bin/shortcuts", ["run", action.value], "falha ao executar o atalho.");
       break;
   }
 }

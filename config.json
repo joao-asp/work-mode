@@ -32,7 +32,11 @@
   "urls": [],
   "directories": [],
   "focus": {
-    "workShortcut": "Work Mode - Trabalho",
-    "leisureShortcut": "Work Mode - Lazer"
+    "workShortcut": null,
+    "leisureShortcut": null
+  },
+  "customization": {
+    "workShortcut": null,
+    "leisureShortcut": null
   }
 }

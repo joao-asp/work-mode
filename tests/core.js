@@ -102,6 +102,11 @@ function run() {
   performed = [];
   check(rejects(() => transition(io, ["--set", "work"]), "gravação indisponível") &&
     performed.length === 0, "sem efeitos se o estado não puder ser escrito");
+  config.customization = {workShortcut: "Layout Trabalho", leisureShortcut: null};
+  check(transition(io, ["--dry-run", "--set", "work"]).includes("Executar atalho opcional: Layout Trabalho"),
+    "personalização optativa entra no plano");
+  check(!transition(io, ["--dry-run", "--set", "leisure"]).includes("Layout Trabalho"),
+    "personalização respeita o modo escolhido");
   const sunday = new Date(2026, 11, 6, 23, 30).getTime();
   const midnight = new Date(2026, 11, 7).getTime();
   const running = changeMode(null, "work", sunday);

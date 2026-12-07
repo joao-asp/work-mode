@@ -66,8 +66,11 @@ function validateConfig(config) {
     typeof url === "string" && /^https?:\/\/[^\s/]+[^\s]*$/i.test(url)), "Use URLs HTTP(S) em urls.");
   assert(Array.isArray(config.directories) && config.directories.every(path =>
     typeof path === "string" && /^(\/|~\/)/.test(path)), "Use caminhos absolutos ou ~/ em directories.");
-  assert(config.focus && [config.focus.workShortcut, config.focus.leisureShortcut].every(name =>
-    name === null || (typeof name === "string" && name.trim())), "Use nomes de atalhos ou null em focus.");
+  const validShortcuts = group => group && [group.workShortcut, group.leisureShortcut].every(name =>
+    name === null || (typeof name === "string" && name.trim()));
+  assert(validShortcuts(config.focus), "Use nomes de atalhos ou null em focus.");
+  assert(config.customization === undefined || validShortcuts(config.customization),
+    "Use nomes de atalhos ou null em customization.");
   return config;
 }
 
@@ -83,6 +86,8 @@ function planTransition(config, target) {
     }));
   const shortcut = target === "work" ? config.focus.workShortcut : config.focus.leisureShortcut;
   if (shortcut) actions.push({kind: "focus", label: shortcut, value: shortcut});
+  const customization = config.customization?.[target === "work" ? "workShortcut" : "leisureShortcut"];
+  if (customization) actions.push({kind: "customization", label: customization, value: customization});
   return actions;
 }
 
@@ -133,7 +138,7 @@ function transition(io, args) {
   const actions = planTransition(config, target);
   if (options.dry) {
     const verbs = {openApp: "Abrir app", reviewApp: "Verificar app para revisão", openURL: "Abrir URL",
-      openDirectory: "Abrir pasta", focus: "Executar atalho de Foco"};
+      openDirectory: "Abrir pasta", focus: "Executar atalho de Foco", customization: "Executar atalho opcional"};
     const lines = actions.map(action => `- ${verbs[action.kind]}: ${action.label}`);
     if (target === "leisure" && !actions.some(action => action.canQuit)) {
       lines.push("- Encerramentos desativados na configuração.");
