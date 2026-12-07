@@ -211,3 +211,13 @@
 | VoiceOver Utility | `com.apple.VoiceOverUtility` |
 
 Trello não apareceu como app independente nessa busca. O app ChatGPT instalado usa o ID com.openai.codex.
+
+## Proposta revisada para a versão 2
+
+| Categoria | Apps do inventário |
+| --- | --- |
+| Profissionais, sujeitos à sua revisão | Figma, Design Katas e WPP Business |
+| Pessoais | Spotify, Steam e Stremio |
+| Mistos ou com sessões que devem ser preservadas | Safari, Chrome, Firefox, Zen, Tor Browser, iTerm2, Terminal, Warp, Core Shell, ChatGPT/Codex, Qoder, QoderWake, Antigravity, VS Code, Docker, Obsidian, WhatsApp, Gemini, DeepSeek Harness, Qwen, Free Download Manager e qBittorrent |
+
+O Figma é a única abertura automática inicial. Design Katas e WPP Business estão cadastrados como web apps separados do Safari. O encerramento e a revisão automáticos começam desativados para todos os apps.
