@@ -7,7 +7,7 @@ config="${WORK_MODE_CONFIG:-$root/config.json}"
 
 case "$#:${1:-}" in
   1:--help)
-    printf '%s\n' 'Uso: work-mode [--dry-run] [--set work|leisure] | work-mode status [--details|--json]'
+    printf '%s\n' 'Uso: work-mode [--dry-run] [--set work|leisure] [--from work|leisure] | work-mode status [--details|--json]'
     exit 0 ;;
 esac
 

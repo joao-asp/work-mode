@@ -16,6 +16,7 @@ function parseArgs(args) {
   }
   let dry = false;
   let target;
+  let expected;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === "--dry-run" && !dry) {
@@ -23,11 +24,14 @@ function parseArgs(args) {
     } else if (arg === "--set" && !target) {
       target = args[++index];
       assert(target === "work" || target === "leisure", "Use --set work ou --set leisure.");
+    } else if (arg === "--from" && !expected) {
+      expected = args[++index];
+      assert(expected === "work" || expected === "leisure", "Use --from work ou --from leisure.");
     } else {
       throw new Error(`Argumento inválido: ${arg}. Consulte --help.`);
     }
   }
-  return {dry, target};
+  return {dry, target, expected};
 }
 
 function validateConfig(config) {
@@ -81,6 +85,7 @@ function transition(io, args) {
     return options.details ? [status, ...lastIssues].join("\n") : status;
   }
 
+  assert(!options.expected || options.expected === current, "O modo mudou. Consulte o estado atual e tente novamente.");
   const target = options.target || (current === "work" ? "leisure" : "work");
   const config = validateConfig(io.readConfig());
   const actions = planTransition(config, target);

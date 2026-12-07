@@ -34,3 +34,7 @@ async function call(args: string[]): Promise<string> {
 export async function readStatus(): Promise<Status> {
   return JSON.parse(await call(["status", "--json"]));
 }
+
+export async function toggle(current: Mode): Promise<void> {
+  await call(["--from", current]);
+}

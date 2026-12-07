@@ -64,6 +64,11 @@ function run() {
   check(rejects(() => validateConfig({...config, apps: [{...base, category: "personal", quitOnLeisure: false}]}),
     "Abertura bloqueada"), "app pessoal");
   check(rejects(() => parseArgs(["--set", "unknown"]), "Use --set"), "validação de argumentos");
+  const beforeStale = writes;
+  check(rejects(() => transition(io, ["--from", "work"]), "O modo mudou") && writes === beforeStale,
+    "menu desatualizado não reaplica uma transição");
+  const snapshot = JSON.parse(transition(io, ["status", "--json"]));
+  check(snapshot.mode === "leisure" && snapshot.issues.length === 1, "estado estruturado compartilhado");
   failWrite = true;
   performed = [];
   check(rejects(() => transition(io, ["--set", "work"]), "gravação indisponível") &&
