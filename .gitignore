@@ -1,2 +1,5 @@
 .local/
 .DS_Store
+extension/node_modules/
+extension/dist/
+extension/raycast-env.d.ts

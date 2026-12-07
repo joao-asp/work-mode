@@ -1,0 +1,36 @@
+import { execFile } from "node:child_process";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { getPreferenceValues } from "@raycast/api";
+
+const exec = promisify(execFile);
+
+export type Mode = "work" | "leisure";
+
+export type Status = {
+  mode: Mode;
+  label: string;
+  issues: string[];
+};
+
+export type Preferences = {
+  projectDirectory?: string;
+  showTitle?: boolean;
+};
+
+export function projectDirectory(): string {
+  return (
+    getPreferenceValues<Preferences>().projectDirectory ||
+    join(homedir(), "Documents", "ChatGPT", "Invenções", "work-mode")
+  );
+}
+
+async function call(args: string[]): Promise<string> {
+  const { stdout } = await exec(join(projectDirectory(), "work-mode"), args, { encoding: "utf8" });
+  return stdout.trim();
+}
+
+export async function readStatus(): Promise<Status> {
+  return JSON.parse(await call(["status", "--json"]));
+}

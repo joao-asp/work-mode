@@ -1,0 +1,50 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "work-mode",
+  "title": "Work Mode",
+  "description": "Alterna Trabalho e Lazer pelo indicador local na barra de menus.",
+  "icon": "work-mode.png",
+  "author": "joao-asp",
+  "license": "UNLICENSED",
+  "platforms": ["macOS"],
+  "commands": [
+    {
+      "name": "work-mode-menu",
+      "title": "Work Mode Menu Bar",
+      "description": "Exibe o modo atual na barra de menus do macOS.",
+      "mode": "menu-bar",
+      "interval": "1m"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "showTitle",
+      "title": "Aparência",
+      "type": "checkbox",
+      "description": "Mostra o nome do modo ao lado do ícone.",
+      "label": "Mostrar nome do modo",
+      "required": false,
+      "default": true
+    },
+    {
+      "name": "projectDirectory",
+      "title": "Pasta do projeto",
+      "type": "directory",
+      "description": "Selecione a pasta work-mode se o projeto sair do local original.",
+      "required": false
+    }
+  ],
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@raycast/api": "2.15.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

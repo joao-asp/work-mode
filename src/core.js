@@ -10,8 +10,9 @@ function assert(condition, message) {
 
 function parseArgs(args) {
   if (args[0] === "status") {
-    assert(args.length === 1 || (args.length === 2 && args[1] === "--details"), "Uso: work-mode status [--details]");
-    return {status: true, details: args.length === 2};
+    assert(args.length === 1 || (args.length === 2 && ["--details", "--json"].includes(args[1])),
+      "Uso: work-mode status [--details|--json]");
+    return {status: true, details: args[1] === "--details", json: args[1] === "--json"};
   }
   let dry = false;
   let target;
@@ -75,7 +76,10 @@ function transition(io, args) {
   const lastIssues = state ? state.issues : [];
   const status = modes[current] + (!state ? " (inicial)" : "") +
     (lastIssues.length ? ` · ${lastIssues.length} pendência(s)` : "");
-  if (options.status) return options.details ? [status, ...lastIssues].join("\n") : status;
+  if (options.status) {
+    if (options.json) return JSON.stringify({mode: current, label: modes[current], issues: lastIssues});
+    return options.details ? [status, ...lastIssues].join("\n") : status;
+  }
 
   const target = options.target || (current === "work" ? "leisure" : "work");
   const config = validateConfig(io.readConfig());
