@@ -16,7 +16,7 @@ Alterne entre Trabalho e Lazer pela barra de menus do macOS, pela busca do Rayca
 1. Cadastre `raycast/` em **Raycast → Settings → Script Commands → Script Folders** se os dois Script Commands ainda estiverem ausentes.
 2. Com uma versão do Node compatível com o SDK (22.22.2 ou superior), entre em `extension/` e execute `npm ci` e `npm run dev`. Espere a compilação terminar. A importação usa o CLI oficial do Raycast.
 3. Encerre o processo com Ctrl+C e execute **Work Mode Menu Bar** pela busca do Raycast para ativar o indicador. O CLI é usado para importar ou atualizar a extensão, e o Raycast executa a versão local instalada no dia a dia. [Raycast — Create Your First Extension](https://developers.raycast.com/basics/create-your-first-extension)
-4. Se o projeto estiver em outra pasta, escolha o diretório que contém `work-mode` e `config.json` na preferência **Pasta do projeto**.
+4. O caminho padrão é `~/dev/work-mode`. Se usar outra pasta, escolha o diretório que contém `work-mode` e `config.json` na preferência **Pasta do projeto**.
 
 ## Aplicativos
 

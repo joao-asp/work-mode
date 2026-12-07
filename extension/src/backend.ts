@@ -31,7 +31,7 @@ export type Preferences = {
 export function projectDirectory(): string {
   return (
     getPreferenceValues<Preferences>().projectDirectory ||
-    join(homedir(), "Documents", "ChatGPT", "Invenções", "work-mode")
+    join(homedir(), "dev", "work-mode")
   );
 }
 
