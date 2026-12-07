@@ -2,7 +2,11 @@
 set -eu
 
 root="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-state_dir="${WORK_MODE_STATE_DIR:-$root/.local}"
+state_dir="${WORK_MODE_STATE_DIR:-$HOME/Library/Application Support/Work Mode}"
+legacy_state=""
+if [[ -z "${WORK_MODE_STATE_DIR:-}" ]]; then
+  legacy_state="$root/.local/state.json"
+fi
 config="${WORK_MODE_CONFIG:-$root/config.json}"
 
 case "$#:${1:-}" in
@@ -11,7 +15,7 @@ case "$#:${1:-}" in
     exit 0 ;;
 esac
 
-command=(/usr/bin/osascript -l JavaScript -e "$(/bin/cat "$root/src/core.js" "$root/src/sessions.js" "$root/src/macos.js")" -- "$config" "$state_dir/state.json" "$@")
+command=(/usr/bin/osascript -l JavaScript -e "$(/bin/cat "$root/src/core.js" "$root/src/sessions.js" "$root/src/macos.js")" -- "$config" "$state_dir/state.json" "$legacy_state" "$@")
 
 read_only=false
 for arg in "$@"; do

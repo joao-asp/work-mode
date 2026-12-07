@@ -102,10 +102,10 @@ function perform(action) {
 }
 
 function run(argv) {
-  const [configPath, statePath, ...args] = argv;
+  const [configPath, statePath, legacyStatePath, ...args] = argv;
   return transition({
     now: Date.now,
-    readState: () => readState(statePath),
+    readState: () => readState(statePath) ?? (legacyStatePath ? readState(legacyStatePath) : null),
     writeState: state => writeState(statePath, state),
     readConfig: () => readJSON(configPath),
     isAppRunning: bundleId => runningApps(bundleId).count > 0,
