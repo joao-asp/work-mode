@@ -21,6 +21,7 @@ function readState(path) {
   assert(state.pendingApps === undefined || (Array.isArray(state.pendingApps) &&
     state.pendingApps.every(app => app && typeof app.bundleId === "string" && typeof app.name === "string" &&
       typeof app.reason === "string" && typeof app.canQuit === "boolean")), `Pendências inválidas em ${path}.`);
+  validateSessions(state, path);
   return state;
 }
 
@@ -103,6 +104,7 @@ function perform(action) {
 function run(argv) {
   const [configPath, statePath, ...args] = argv;
   return transition({
+    now: Date.now,
     readState: () => readState(statePath),
     writeState: state => writeState(statePath, state),
     readConfig: () => readJSON(configPath),

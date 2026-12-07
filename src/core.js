@@ -14,6 +14,12 @@ function parseArgs(args) {
       "Uso: work-mode status [--details|--json]");
     return {status: true, details: args[1] === "--details", json: args[1] === "--json"};
   }
+  if (args[0] === "history") {
+    const flags = new Set(args.slice(1));
+    assert(flags.size === args.length - 1 && [...flags].every(flag => ["--json", "--all"].includes(flag)),
+      "Uso: work-mode history [--json] [--all]");
+    return {history: true, json: flags.has("--json"), all: flags.has("--all")};
+  }
   if (args[0] === "quit-reviewed") {
     assert(args.length === 2, "Uso: work-mode quit-reviewed <bundle-id>");
     return {reviewedBundle: args[1]};
@@ -101,6 +107,7 @@ function transition(io, args) {
   const options = parseArgs(args);
   const state = io.readState();
   if (options.reviewedBundle) return finishReviewedQuit(io, state, options.reviewedBundle);
+  if (options.history) return historyOutput(state, io.now(), options.json, options.all);
   const current = state ? state.mode : "leisure";
   const pendingApps = state?.pendingApps ?? [];
   const issuesText = state?.issues ?? [];
@@ -108,7 +115,15 @@ function transition(io, args) {
   const status = modes[current] + (!state ? " (inicial)" : "") +
     (lastIssues.length ? ` · ${lastIssues.length} pendência(s)` : "");
   if (options.status) {
-    if (options.json) return JSON.stringify({mode: current, label: modes[current], issues: issuesText, pendingApps});
+    if (options.json) {
+      const now = io.now();
+      const since = state?.modeSince ?? null;
+      return JSON.stringify({
+        mode: current, label: modes[current], issues: issuesText, pendingApps,
+        elapsedMs: since === null ? null : Math.max(0, now - since),
+        ...sessionSummary(state, now)
+      });
+    }
     return options.details ? [status, ...lastIssues].join("\n") : status;
   }
 
@@ -127,8 +142,9 @@ function transition(io, args) {
     return [`Simulação · ${modes[current]} → ${modes[target]}`, ...lines].join("\n");
   }
 
-  // Preflight the state path before invoking any application or shortcut.
-  io.writeState({mode: target, issues: ["Transição interrompida. Consulte o estado dos apps e repita o modo desejado com --set."]});
+  const next = changeMode(state, target, io.now());
+  // Record the logical transition and the session together before invoking external apps.
+  io.writeState({...next, issues: ["Transição interrompida. Consulte o estado dos apps e repita o modo desejado com --set."]});
   const issues = [];
   const reviews = [];
   for (const action of actions) {
@@ -150,7 +166,7 @@ function transition(io, args) {
       issues.push(`${action.label}: ${error.message}`);
     }
   }
-  io.writeState({mode: target, issues, pendingApps: reviews});
+  io.writeState({...next, issues, pendingApps: reviews});
   const messages = [...issues, ...reviews.map(app => `${app.name}: ${app.reason}`)];
   const message = target === "work" ? "Modo Trabalho ativado." : "Modo Lazer ativado. Expediente encerrado.";
   if (!messages.length) return message;

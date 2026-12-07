@@ -1,7 +1,9 @@
-import { Alert, Color, confirmAlert, getPreferenceValues, Icon, MenuBarExtra, open, openExtensionPreferences } from "@raycast/api";
+import { Alert, Color, confirmAlert, getPreferenceValues, Icon, launchCommand, LaunchType, MenuBarExtra, open, openExtensionPreferences } from "@raycast/api";
 import { join } from "node:path";
 import { useEffect, useRef, useState } from "react";
-import { type Mode, type PendingApp, type Preferences, projectDirectory, quitReviewed, readStatus, type Status, toggle } from "./backend";
+import { type PendingApp, type Preferences, projectDirectory, quitReviewed, readStatus, type Status, toggle } from "./backend";
+
+import { duration } from "./format";
 
 const workIcon = { source: "work-mode.png", tintColor: Color.PrimaryText };
 
@@ -76,7 +78,10 @@ export default function WorkModeMenu() {
           onAction={busy ? undefined : () => runAction(() => toggle(status.mode))}
         />
       )}
-      <MenuBarExtra.Item title={title} />
+      <MenuBarExtra.Item
+        title={title}
+        subtitle={status?.elapsedMs == null ? undefined : duration(status.elapsedMs)}
+      />
       {actionError && <MenuBarExtra.Item title={actionError} icon={Icon.ExclamationMark} />}
       {status && (status.issues.length || status.pendingApps.length) ? (
         <MenuBarExtra.Submenu title="Pendências" icon={Icon.ExclamationMark}>
@@ -91,6 +96,16 @@ export default function WorkModeMenu() {
           {status.issues.map((issue, index) => <MenuBarExtra.Item key={index} title={issue} />)}
         </MenuBarExtra.Submenu>
       ) : undefined}
+      {status && (
+        <MenuBarExtra.Submenu title="Histórico" icon={Icon.Clock}>
+          <MenuBarExtra.Item title="Hoje" subtitle={duration(status.todayMs)} />
+          <MenuBarExtra.Item title="Nesta semana" subtitle={duration(status.weekMs)} />
+          <MenuBarExtra.Item
+            title="Ver sessões"
+            onAction={() => launchCommand({ name: "work-mode-history", type: LaunchType.UserInitiated })}
+          />
+        </MenuBarExtra.Submenu>
+      )}
       <MenuBarExtra.Separator />
       <MenuBarExtra.Item title="Configuração de aplicativos" icon={Icon.Document} onAction={() => open(join(projectDirectory(), "config.json"))} />
       <MenuBarExtra.Item title="Preferências do indicador" icon={Icon.Gear} onAction={openExtensionPreferences} />

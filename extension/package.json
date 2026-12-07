@@ -6,7 +6,9 @@
   "icon": "work-mode.png",
   "author": "joao-asp",
   "license": "UNLICENSED",
-  "platforms": ["macOS"],
+  "platforms": [
+    "macOS"
+  ],
   "commands": [
     {
       "name": "work-mode-menu",
@@ -14,6 +16,12 @@
       "description": "Exibe o modo atual na barra de menus do macOS.",
       "mode": "menu-bar",
       "interval": "1m"
+    },
+    {
+      "name": "work-mode-history",
+      "title": "Work Mode History",
+      "description": "Mostra as sessões de trabalho registradas neste Mac.",
+      "mode": "view"
     }
   ],
   "preferences": [

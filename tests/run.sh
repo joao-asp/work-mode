@@ -7,12 +7,13 @@ trap '/bin/rm -rf -- "$tmp"' EXIT
 
 /bin/bash -n work-mode
 for script in raycast/*.sh; do /bin/bash -n "$script"; done
-/usr/bin/osascript -l JavaScript -e "$(/bin/cat src/core.js tests/core.js)"
+/usr/bin/osascript -l JavaScript -e "$(/bin/cat src/core.js src/sessions.js tests/core.js)"
 
 export WORK_MODE_STATE_DIR="$tmp/state"
 ./work-mode --dry-run | /usr/bin/grep -q Figma
 ./work-mode --dry-run --set leisure | /usr/bin/grep -q 'Encerramentos desativados'
 ./raycast/work-mode-status.sh | /usr/bin/grep -q 'Lazer (inicial)'
+./work-mode history | /usr/bin/grep -q 'Nenhuma sessão'
 [[ ! -e "$WORK_MODE_STATE_DIR" ]]
 
 cat > "$tmp/config.json" <<'JSON'
@@ -23,6 +24,7 @@ export WORK_MODE_CONFIG="$tmp/config.json"
 ./raycast/work-mode-status.sh | /usr/bin/grep -q 'Modo Trabalho'
 ./raycast/toggle-work-mode.sh | /usr/bin/grep -q 'Expediente encerrado'
 ./raycast/work-mode-status.sh | /usr/bin/grep -q 'Modo Lazer'
+./work-mode history --json | /usr/bin/grep -q '"durationMs"'
 
 # Hold the same lock while calling the normal entry point. The inner call must fail.
 if /usr/bin/lockf -k -t 0 "$WORK_MODE_STATE_DIR/transition.lock" ./work-mode --set work > "$tmp/lock.out" 2>&1; then

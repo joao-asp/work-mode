@@ -16,7 +16,9 @@ function run() {
   let appRunning = true;
   let failInspection = false;
   let failWrite = false;
+  let now = new Date(2026, 11, 7, 9).getTime();
   const io = {
+    now: () => now,
     readState: () => state,
     readConfig: () => config,
     isAppRunning: () => {
@@ -100,5 +102,20 @@ function run() {
   performed = [];
   check(rejects(() => transition(io, ["--set", "work"]), "gravação indisponível") &&
     performed.length === 0, "sem efeitos se o estado não puder ser escrito");
+  const sunday = new Date(2026, 11, 6, 23, 30).getTime();
+  const midnight = new Date(2026, 11, 7).getTime();
+  const running = changeMode(null, "work", sunday);
+  check(changeMode(running, "work", midnight).modeSince === sunday, "reaplicação não reinicia relógio");
+  const end = midnight + 30 * 60000;
+  check(sessionSummary(running, end).todayMs === 30 * 60000, "sessão em andamento cruza a meia-noite");
+  const closed = changeMode(running, "leisure", end);
+  check(closed.sessions[0].end - closed.sessions[0].start === 60 * 60000, "sessão completa com duração");
+  const totals = sessionSummary(closed, end);
+  check(totals.todayMs === 30 * 60000 && totals.weekMs === 30 * 60000, "totais no calendário local com semana na segunda");
+  check(changeMode(closed, "leisure", end + 60000).sessions.length === 1, "repetir lazer não duplica sessões");
+  check(changeMode({mode: "work", issues: []}, "leisure", end).sessions.length === 0, "estado V1 não inventa data");
+  check(changeMode(running, "leisure", sunday - 60000).sessions[0].end === sunday, "relógio atrasado não gera duração negativa");
+  const history = JSON.parse(historyOutput(closed, end, true, false));
+  check(history.sessions[0].durationMs === 60 * 60000, "histórico estruturado inclui duração");
   return `${checks} verificações da lógica passaram.`;
 }
