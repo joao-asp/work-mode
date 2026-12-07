@@ -14,6 +14,10 @@ function parseArgs(args) {
       "Uso: work-mode status [--details|--json]");
     return {status: true, details: args[1] === "--details", json: args[1] === "--json"};
   }
+  if (args[0] === "quit-reviewed") {
+    assert(args.length === 2, "Uso: work-mode quit-reviewed <bundle-id>");
+    return {reviewedBundle: args[1]};
+  }
   let dry = false;
   let target;
   let expected;
@@ -41,7 +45,8 @@ function validateConfig(config) {
     assert(app && typeof app.name === "string" && app.name.trim() &&
       typeof app.bundleId === "string" && /^[a-z0-9][a-z0-9.-]*\.[a-z0-9.-]+$/i.test(app.bundleId) &&
       categories.has(app.category) && typeof app.openOnWork === "boolean" &&
-      typeof app.quitOnLeisure === "boolean", "Entrada inválida em apps.");
+      typeof app.quitOnLeisure === "boolean" &&
+      (app.reviewOnLeisure === undefined || typeof app.reviewOnLeisure === "boolean"), "Entrada inválida em apps.");
     const id = app.bundleId.toLowerCase();
     assert(!seen.has(id), `Bundle ID duplicado: ${app.bundleId}.`);
     seen.add(id);
@@ -67,21 +72,43 @@ function planTransition(config, target) {
       ...config.urls.map(url => ({kind: "openURL", label: url, value: url})),
       ...config.directories.map(path => ({kind: "openDirectory", label: path, value: path}))
     ]
-    : config.apps.filter(app => app.quitOnLeisure).map(app => ({kind: "quitApp", label: app.name, value: app.bundleId}));
+    : config.apps.filter(app => app.quitOnLeisure || app.reviewOnLeisure).map(app => ({
+      kind: "reviewApp", label: app.name, value: app.bundleId, canQuit: app.quitOnLeisure
+    }));
   const shortcut = target === "work" ? config.focus.workShortcut : config.focus.leisureShortcut;
   if (shortcut) actions.push({kind: "focus", label: shortcut, value: shortcut});
   return actions;
 }
 
+function finishReviewedQuit(io, state, bundleId) {
+  const pending = state?.pendingApps ?? [];
+  const entry = pending.find(app => app.bundleId === bundleId && app.canQuit);
+  assert(state?.mode === "leisure" && entry, "Nenhum encerramento aguardando revisão para esse aplicativo no Modo Lazer.");
+  const app = validateConfig(io.readConfig()).apps.find(app => app.bundleId === bundleId && app.quitOnLeisure);
+  assert(app, "Encerramento desabilitado na configuração atual.");
+  try {
+    io.perform({kind: "quitApp", value: app.bundleId});
+  } catch (error) {
+    io.writeState({...state, pendingApps: pending.map(item =>
+      item === entry ? {...entry, reason: error.message} : item)});
+    return `${app.name}: ${error.message}`;
+  }
+  io.writeState({...state, pendingApps: pending.filter(item => item !== entry)});
+  return `${app.name}: nenhum encerramento pendente.`;
+}
+
 function transition(io, args) {
   const options = parseArgs(args);
   const state = io.readState();
+  if (options.reviewedBundle) return finishReviewedQuit(io, state, options.reviewedBundle);
   const current = state ? state.mode : "leisure";
-  const lastIssues = state ? state.issues : [];
+  const pendingApps = state?.pendingApps ?? [];
+  const issuesText = state?.issues ?? [];
+  const lastIssues = [...issuesText, ...pendingApps.map(app => `${app.name}: ${app.reason}`)];
   const status = modes[current] + (!state ? " (inicial)" : "") +
     (lastIssues.length ? ` · ${lastIssues.length} pendência(s)` : "");
   if (options.status) {
-    if (options.json) return JSON.stringify({mode: current, label: modes[current], issues: lastIssues});
+    if (options.json) return JSON.stringify({mode: current, label: modes[current], issues: issuesText, pendingApps});
     return options.details ? [status, ...lastIssues].join("\n") : status;
   }
 
@@ -90,10 +117,10 @@ function transition(io, args) {
   const config = validateConfig(io.readConfig());
   const actions = planTransition(config, target);
   if (options.dry) {
-    const verbs = {openApp: "Abrir app", quitApp: "Solicitar encerramento normal", openURL: "Abrir URL",
+    const verbs = {openApp: "Abrir app", reviewApp: "Verificar app para revisão", openURL: "Abrir URL",
       openDirectory: "Abrir pasta", focus: "Executar atalho de Foco"};
     const lines = actions.map(action => `- ${verbs[action.kind]}: ${action.label}`);
-    if (target === "leisure" && !actions.some(action => action.kind === "quitApp")) {
+    if (target === "leisure" && !actions.some(action => action.canQuit)) {
       lines.push("- Encerramentos desativados na configuração.");
     }
     if (!actions.some(action => action.kind === "focus")) lines.push("- Foco sem atalho configurado.");
@@ -103,16 +130,30 @@ function transition(io, args) {
   // Preflight the state path before invoking any application or shortcut.
   io.writeState({mode: target, issues: ["Transição interrompida. Consulte o estado dos apps e repita o modo desejado com --set."]});
   const issues = [];
+  const reviews = [];
   for (const action of actions) {
+    if (action.kind === "reviewApp") {
+      let reason = action.canQuit
+        ? "confirme que está ocioso antes de solicitar o encerramento"
+        : "revise este app antes de encerrar manualmente";
+      try {
+        if (!io.isAppRunning(action.value)) continue;
+      } catch (error) {
+        reason = error.message;
+      }
+      reviews.push({name: action.label, bundleId: action.value, reason, canQuit: action.canQuit});
+      continue;
+    }
     try {
       io.perform(action);
     } catch (error) {
       issues.push(`${action.label}: ${error.message}`);
     }
   }
-  io.writeState({mode: target, issues});
+  io.writeState({mode: target, issues, pendingApps: reviews});
+  const messages = [...issues, ...reviews.map(app => `${app.name}: ${app.reason}`)];
   const message = target === "work" ? "Modo Trabalho ativado." : "Modo Lazer ativado. Expediente encerrado.";
-  if (!issues.length) return message;
-  const extra = issues.length > 1 ? ` (+${issues.length - 1}; consulte work-mode status --details)` : "";
-  return `${modes[target]} com pendências · ${issues[0]}${extra}`;
+  if (!messages.length) return message;
+  const extra = messages.length > 1 ? ` (+${messages.length - 1}; consulte work-mode status --details)` : "";
+  return `${modes[target]} com pendências · ${messages[0]}${extra}`;
 }

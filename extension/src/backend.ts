@@ -8,10 +8,13 @@ const exec = promisify(execFile);
 
 export type Mode = "work" | "leisure";
 
+export type PendingApp = { name: string; bundleId: string; reason: string; canQuit: boolean };
+
 export type Status = {
   mode: Mode;
   label: string;
   issues: string[];
+  pendingApps: PendingApp[];
 };
 
 export type Preferences = {
@@ -37,4 +40,8 @@ export async function readStatus(): Promise<Status> {
 
 export async function toggle(current: Mode): Promise<void> {
   await call(["--from", current]);
+}
+
+export function quitReviewed(bundleId: string): Promise<string> {
+  return call(["quit-reviewed", bundleId]);
 }

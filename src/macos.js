@@ -18,6 +18,9 @@ function readState(path) {
   const state = readJSON(path);
   assert(state && ["work", "leisure"].includes(state.mode) && Array.isArray(state.issues) &&
     state.issues.every(issue => typeof issue === "string"), `Estado inválido em ${path}.`);
+  assert(state.pendingApps === undefined || (Array.isArray(state.pendingApps) &&
+    state.pendingApps.every(app => app && typeof app.bundleId === "string" && typeof app.name === "string" &&
+      typeof app.reason === "string" && typeof app.canQuit === "boolean")), `Pendências inválidas em ${path}.`);
   return state;
 }
 
@@ -41,9 +44,13 @@ function runTool(path, args, failure, capture = false) {
   return capture ? ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding)) : undefined;
 }
 
-function quitApp(bundleId) {
+function runningApps(bundleId) {
   assert(workspace.runningApplications.count > 0, "sessão gráfica indisponível; pedido de encerramento não enviado.");
-  const matches = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(bundleId);
+  return $.NSRunningApplication.runningApplicationsWithBundleIdentifier(bundleId);
+}
+
+function quitApp(bundleId) {
+  const matches = runningApps(bundleId);
   const pending = [];
   const failures = [];
   for (let index = 0; index < matches.count; index++) {
@@ -99,6 +106,7 @@ function run(argv) {
     readState: () => readState(statePath),
     writeState: state => writeState(statePath, state),
     readConfig: () => readJSON(configPath),
+    isAppRunning: bundleId => runningApps(bundleId).count > 0,
     perform
   }, args);
 }

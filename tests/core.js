@@ -13,10 +13,16 @@ function run() {
   let performed = [];
   let writes = 0;
   let failQuit = false;
+  let appRunning = true;
+  let failInspection = false;
   let failWrite = false;
   const io = {
     readState: () => state,
     readConfig: () => config,
+    isAppRunning: () => {
+      if (failInspection) throw new Error("atividade desconhecida");
+      return appRunning;
+    },
     writeState: value => {
       if (failWrite) throw new Error("gravação indisponível");
       state = value;
@@ -46,12 +52,27 @@ function run() {
   check(transition(io, []).includes("Lazer ativado") && state.mode === "leisure", "transição de lazer");
   check(performed.join() === "focus", "lazer sem encerramento antes da revisão");
   professional.quitOnLeisure = true;
-  check(transition(io, ["--set", "leisure", "--dry-run"]).includes("Solicitar encerramento normal"), "opt-in por aplicativo");
+  check(transition(io, ["--set", "leisure", "--dry-run"]).includes("Verificar app para revisão"), "opt-in por aplicativo");
   failQuit = true;
   performed = [];
-  check(transition(io, ["--set", "leisure"]).includes("Figma: diálogo de salvamento"), "pendência de encerramento");
+  check(transition(io, ["--set", "leisure"]).includes("confirme que está ocioso") &&
+    performed.join() === "focus", "app aberto preservado até revisão");
+  professional.quitOnLeisure = false;
+  check(rejects(() => transition(io, ["quit-reviewed", professional.bundleId]), "desabilitado"), "revogação da aprovação");
+  professional.quitOnLeisure = true;
+  check(transition(io, ["quit-reviewed", professional.bundleId]).includes("diálogo de salvamento"), "pendência de encerramento");
   check(transition(io, ["status", "--details"]).includes("Figma: diálogo de salvamento"), "pendência persistida");
-  check(performed.join() === "quitApp,focus", "Foco independente do encerramento pendente");
+  check(performed.join() === "focus,quitApp", "pedido de encerramento exige revisão");
+  failInspection = true;
+  check(transition(io, ["--set", "leisure"]).includes("atividade desconhecida"), "inspeção inconclusiva preserva o app");
+  failInspection = false;
+  appRunning = false;
+  check(!transition(io, ["--set", "leisure"]).includes("pendências"), "app fechado fica fora da lista");
+  appRunning = true;
+  professional.quitOnLeisure = false;
+  professional.reviewOnLeisure = true;
+  check(transition(io, ["--set", "leisure"]).includes("revise este app"), "revisão sem pedir encerramento");
+  check(rejects(() => transition(io, ["quit-reviewed", professional.bundleId]), "Nenhum encerramento"), "revisão manual preserva o app");
 
   const base = {...professional, category: "professional", quitOnLeisure: true};
   for (const bundleId of ["com.googlecode.iterm2", "com.apple.Safari", "com.microsoft.VSCode",
@@ -68,7 +89,13 @@ function run() {
   check(rejects(() => transition(io, ["--from", "work"]), "O modo mudou") && writes === beforeStale,
     "menu desatualizado não reaplica uma transição");
   const snapshot = JSON.parse(transition(io, ["status", "--json"]));
-  check(snapshot.mode === "leisure" && snapshot.issues.length === 1, "estado estruturado compartilhado");
+  check(snapshot.mode === "leisure" && snapshot.pendingApps.length === 1, "estado estruturado compartilhado");
+  professional.quitOnLeisure = true;
+  professional.reviewOnLeisure = false;
+  failQuit = false;
+  transition(io, ["--set", "leisure"]);
+  check(transition(io, ["quit-reviewed", professional.bundleId]).includes("nenhum encerramento pendente") &&
+    state.pendingApps.length === 0, "encerramento revisado resolve a pendência");
   failWrite = true;
   performed = [];
   check(rejects(() => transition(io, ["--set", "work"]), "gravação indisponível") &&

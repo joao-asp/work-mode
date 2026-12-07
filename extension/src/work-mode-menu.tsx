@@ -1,7 +1,7 @@
-import { Color, getPreferenceValues, Icon, MenuBarExtra, open, openExtensionPreferences } from "@raycast/api";
+import { Alert, Color, confirmAlert, getPreferenceValues, Icon, MenuBarExtra, open, openExtensionPreferences } from "@raycast/api";
 import { join } from "node:path";
 import { useEffect, useRef, useState } from "react";
-import { type Mode, type Preferences, projectDirectory, readStatus, type Status, toggle } from "./backend";
+import { type Mode, type PendingApp, type Preferences, projectDirectory, quitReviewed, readStatus, type Status, toggle } from "./backend";
 
 const workIcon = { source: "work-mode.png", tintColor: Color.PrimaryText };
 
@@ -36,17 +36,27 @@ export default function WorkModeMenu() {
     };
   }, []);
 
-  async function switchMode(current: Mode) {
+  async function runAction(action: () => Promise<unknown>) {
     setBusy(true);
     setActionError(undefined);
     try {
-      await toggle(current);
+      await action();
     } catch (error) {
       const stderr = (error as { stderr?: string }).stderr;
       setActionError(stderr?.trim().split("\n").at(-1) || "Não foi possível alternar o modo.");
     } finally {
       await refresh();
       setBusy(false);
+    }
+  }
+
+  async function review(app: PendingApp) {
+    if (await confirmAlert({
+      title: `Encerrar ${app.name}?`,
+      message: "Confira se os arquivos estão salvos e se o app está ocioso, sem agentes, sessões ou transferências ativas.",
+      primaryAction: { title: "Solicitar encerramento", style: Alert.ActionStyle.Default },
+    })) {
+      await runAction(() => quitReviewed(app.bundleId));
     }
   }
 
@@ -63,13 +73,21 @@ export default function WorkModeMenu() {
         <MenuBarExtra.Item
           title={busy ? "Alternando…" : status.mode === "work" ? "Encerrar expediente" : "Iniciar expediente"}
           icon={status.mode === "work" ? Icon.Stop : Icon.Play}
-          onAction={busy ? undefined : () => switchMode(status.mode)}
+          onAction={busy ? undefined : () => runAction(() => toggle(status.mode))}
         />
       )}
       <MenuBarExtra.Item title={title} />
       {actionError && <MenuBarExtra.Item title={actionError} icon={Icon.ExclamationMark} />}
-      {status?.issues.length ? (
+      {status && (status.issues.length || status.pendingApps.length) ? (
         <MenuBarExtra.Submenu title="Pendências" icon={Icon.ExclamationMark}>
+          {status.pendingApps.map((app) => (
+            <MenuBarExtra.Item
+              key={app.bundleId}
+              title={app.name}
+              subtitle={app.reason}
+              onAction={app.canQuit && !busy ? () => review(app) : undefined}
+            />
+          ))}
           {status.issues.map((issue, index) => <MenuBarExtra.Item key={index} title={issue} />)}
         </MenuBarExtra.Submenu>
       ) : undefined}
